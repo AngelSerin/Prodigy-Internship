@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic-Tac-Toe Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    color: white;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+
+  h1 {
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.4);
+  }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(3, 100px);
+    grid-template-rows: repeat(3, 100px);
+    gap: 5px;
+    margin-top: 20px;
+  }
+
+  .cell {
+    background: rgba(255,255,255,0.15);
+    font-size: 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.3s, transform 0.2s;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+  }
+
+  .cell:hover {
+    background: rgba(255,255,255,0.25);
+    transform: scale(1.05);
+  }
+
+  .winner {
+    background: linear-gradient(45deg, #00dbde, #fc00ff) !important;
+    color: #fff;
+  }
+
+  button {
+    padding: 10px 20px;
+    margin-top: 20px;
+    background: linear-gradient(45deg, #ff758c, #ff7eb3);
+    border: none;
+    color: white;
+    font-weight: bold;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+  }
+
+  #status {
+    margin-top: 15px;
+    font-size: 1.2rem;
+  }
+</style>
+</head>
+<body>
+
+<h1>Tic-Tac-Toe</h1>
+<div id="board"></div>
+<div id="status">Player X's Turn</div>
+<button onclick="resetGame()">Reset Game</button>
+
+<script>
+  const boardEl = document.getElementById("board");
+  const statusEl = document.getElementById("status");
+  let board = ["", "", "", "", "", "", "", "", ""];
+  let currentPlayer = "X";
+  let gameActive = true;
+
+  const winningCombinations = [
+    [0,1,2],[3,4,5],[6,7,8], // rows
+    [0,3,6],[1,4,7],[2,5,8], // cols
+    [0,4,8],[2,4,6]          // diagonals
+  ];
+
+  function createBoard() {
+    boardEl.innerHTML = "";
+    board.forEach((cell, index) => {
+      const cellEl = document.createElement("div");
+      cellEl.classList.add("cell");
+      cellEl.dataset.index = index;
+      cellEl.textContent = cell;
+      cellEl.addEventListener("click", handleCellClick);
+      boardEl.appendChild(cellEl);
+    });
+  }
+
+  function handleCellClick(e) {
+    const index = e.target.dataset.index;
+    if (board[index] !== "" || !gameActive) return;
+    board[index] = currentPlayer;
+    e.target.textContent = currentPlayer;
+    checkWinner();
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    if(gameActive) statusEl.textContent = `Player ${currentPlayer}'s Turn`;
+  }
+
+  function checkWinner() {
+    let roundWon = false;
+    for (let combo of winningCombinations) {
+      const [a, b, c] = combo;
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+        roundWon = true;
+        highlightWinner(combo);
+        break;
+      }
+    }
+    if (roundWon) {
+      statusEl.textContent = `Player ${currentPlayer} Wins! 🎉`;
+      gameActive = false;
+      return;
+    }
+    if (!board.includes("")) {
+      statusEl.textContent = "It's a Draw! 🤝";
+      gameActive = false;
+    }
+  }
+
+  function highlightWinner(combo) {
+    combo.forEach(index => {
+      document.querySelectorAll(".cell")[index].classList.add("winner");
+    });
+  }
+
+  function resetGame() {
+    board = ["", "", "", "", "", "", "", "", ""];
+    currentPlayer = "X";
+    gameActive = true;
+    statusEl.textContent = `Player X's Turn`;
+    createBoard();
+  }
+
+  createBoard();
+</script>
+
+</body>
+</html>

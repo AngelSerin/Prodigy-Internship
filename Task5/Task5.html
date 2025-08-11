@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather App </title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eaf4ff;
+      display: flex;
+      justify-content: center;
+      padding-top: 40px;
+    }
+    .app {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 350px;
+      width: 100%;
+      box-shadow: 0 2px 25px rgba(0,0,0,0.08);
+    }
+    h1 {
+      text-align: center;
+      color: #15357a;
+    }
+    .search {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    button {
+      background: #15357a;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #2176ff;
+      width: 100%;
+      margin-top: 5px;
+    }
+    .error {
+      margin-top: 12px;
+      color: red;
+      text-align: center;
+    }
+    #output {
+      text-align: center;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Weather App</h1>
+    <div class="search">
+      <input type="text" id="cityInput" placeholder="Enter city name">
+      <button id="searchBtn">Search</button>
+    </div>
+    <button id="locationBtn" class="secondary">Use My Location</button>
+    <div id="output"></div>
+    <div id="error" class="error"></div>
+  </div>
+
+  <script>
+    const geocodeAPI = "https://geocoding-api.open-meteo.com/v1/search";
+    const weatherAPI = "https://api.open-meteo.com/v1/forecast";
+
+    function showError(msg) {
+      document.getElementById("error").textContent = msg;
+      document.getElementById("output").innerHTML = "";
+    }
+
+    function showWeather(data, locationName) {
+      document.getElementById("error").textContent = "";
+      const weather = data.current_weather;
+      const temp = weather.temperature;
+      const wind = weather.windspeed;
+      const desc = `Weather code: ${weather.weathercode} `;
+      document.getElementById("output").innerHTML = `
+        <h3>${locationName}</h3>
+        <p><b>${temp}°C</b></p>
+        <p>${desc}</p>
+        <p>Wind: ${wind} km/h</p>
+      `;
+    }
+
+    async function getWeatherByCity(city) {
+      try {
+        document.getElementById("error").textContent = "Loading...";
+        const geoRes = await fetch(`${geocodeAPI}?name=${encodeURIComponent(city)}&count=1`);
+        const geoData = await geoRes.json();
+        if (!geoData.results || geoData.results.length === 0) throw new Error("City not found");
+        const { latitude, longitude, name, country } = geoData.results[0];
+        
+        const weatherRes = await fetch(`${weatherAPI}?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
+        const weatherData = await weatherRes.json();
+        
+        showWeather(weatherData, `${name}, ${country}`);
+      } catch (err) {
+        showError(err.message);
+      }
+    }
+
+    async function getWeatherByLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          try {
+            const weatherRes = await fetch(`${weatherAPI}?latitude=${lat}&longitude=${lon}&current_weather=true`);
+            const weatherData = await weatherRes.json();
+            showWeather(weatherData, "Your Location");
+          } catch (err) {
+            showError("Unable to fetch weather");
+          }
+        }, () => {
+          showError("Location access denied");
+        });
+      } else {
+        showError("Geolocation not supported");
+      }
+    }
+
+    document.getElementById("searchBtn").addEventListener("click", () => {
+      const city = document.getElementById("cityInput").value.trim();
+      if (city) {
+        getWeatherByCity(city);
+      } else {
+        showError("Please enter a city name");
+      }
+    });
+
+    document.getElementById("locationBtn").addEventListener("click", getWeatherByLocation);
+  </script>
+</body>
+</html>
